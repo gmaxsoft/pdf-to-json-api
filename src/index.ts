@@ -1,7 +1,31 @@
 import "dotenv/config";
+import { APIError } from "@anthropic-ai/sdk";
 import express, { type Request, type Response, type NextFunction } from "express";
 import { config } from "./config";
 import { router } from "./router";
+
+function anthropicHttpStatus(err: APIError): number {
+  const s = err.status;
+  return typeof s === "number" && s >= 400 && s < 600 ? s : 502;
+}
+
+/** Tekst z responsu API (np. brak środków), zamiast surowego Error.message */
+function anthropicUserMessage(err: APIError): string {
+  const body = err.error;
+  if (body && typeof body === "object") {
+    const nested = body as {
+      error?: { message?: string };
+      message?: string;
+    };
+    if (typeof nested.error?.message === "string") {
+      return nested.error.message;
+    }
+    if (typeof nested.message === "string") {
+      return nested.message;
+    }
+  }
+  return err.message;
+}
 
 const app = express();
 
@@ -32,23 +56,20 @@ app.use((_req: Request, res: Response) => {
 // ─── Global error handler ──────────────────────────────────────────────────
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-  console.error("[error]", err);
-
-  // Anthropic API errors
-  if (
-    err &&
-    typeof err === "object" &&
-    "status" in err &&
-    "message" in err
-  ) {
-    const apiErr = err as { status: number; message: string };
-    res.status(apiErr.status >= 400 && apiErr.status < 600 ? apiErr.status : 500).json({
+  if (err instanceof APIError) {
+    const status = anthropicHttpStatus(err);
+    const message = anthropicUserMessage(err);
+    console.error("[anthropic]", status, message);
+    res.status(status).json({
       ok: false,
-      error: "Claude API error",
-      detail: apiErr.message,
+      error: "Błąd API Claude",
+      message,
+      ...(err.request_id ? { request_id: err.request_id } : {}),
     });
     return;
   }
+
+  console.error("[error]", err);
 
   const message = err instanceof Error ? err.message : "Internal server error";
   res.status(500).json({ ok: false, error: message });

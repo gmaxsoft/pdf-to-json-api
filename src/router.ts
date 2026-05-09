@@ -1,4 +1,4 @@
-import { Router, type Request, type Response } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
 import { fetchPdfAsBase64, PdfFetchError } from "./pdf";
 import { extractFromPdf } from "./extractor";
@@ -55,57 +55,61 @@ type ExtractBody = z.infer<typeof extractBodySchema>;
  */
 router.post(
   "/extract",
-  async (req: Request, res: Response): Promise<void> => {
-    // 1. Validate request body
-    const parseResult = extractBodySchema.safeParse(req.body);
-    if (!parseResult.success) {
-      res.status(400).json({
-        ok: false,
-        error: "Invalid request body",
-        details: parseResult.error.flatten().fieldErrors,
-      });
-      return;
-    }
-
-    const body: ExtractBody = parseResult.data;
-
-    // 2. Fetch PDF
-    let pdf;
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      pdf = await fetchPdfAsBase64(body.url);
-    } catch (err) {
-      if (err instanceof PdfFetchError) {
-        res.status(err.statusCode).json({ ok: false, error: err.message });
+      // 1. Validate request body
+      const parseResult = extractBodySchema.safeParse(req.body);
+      if (!parseResult.success) {
+        res.status(400).json({
+          ok: false,
+          error: "Invalid request body",
+          details: parseResult.error.flatten().fieldErrors,
+        });
         return;
       }
-      throw err;
+
+      const body: ExtractBody = parseResult.data;
+
+      // 2. Fetch PDF
+      let pdf;
+      try {
+        pdf = await fetchPdfAsBase64(body.url);
+      } catch (err) {
+        if (err instanceof PdfFetchError) {
+          res.status(err.statusCode).json({ ok: false, error: err.message });
+          return;
+        }
+        throw err;
+      }
+
+      // 3. Extract JSON via Claude
+      const result = await extractFromPdf(pdf.base64, {
+        schema: body.schema as SchemaName,
+        customPrompt: body.customPrompt,
+        model: body.model,
+      });
+
+      // 4. Build response
+      const response: Record<string, unknown> = {
+        ok: true,
+        data: result.data,
+        meta: {
+          source_url: body.url,
+          schema: body.customPrompt ? "custom" : body.schema,
+          model: result.model,
+          pdf_size_bytes: pdf.sizeBytes,
+          usage: result.usage,
+        },
+      };
+
+      if (body.includeRaw) {
+        response.raw_text = result.raw_text;
+      }
+
+      res.json(response);
+    } catch (err) {
+      next(err);
     }
-
-    // 3. Extract JSON via Claude
-    const result = await extractFromPdf(pdf.base64, {
-      schema: body.schema as SchemaName,
-      customPrompt: body.customPrompt,
-      model: body.model,
-    });
-
-    // 4. Build response
-    const response: Record<string, unknown> = {
-      ok: true,
-      data: result.data,
-      meta: {
-        source_url: body.url,
-        schema: body.customPrompt ? "custom" : body.schema,
-        model: result.model,
-        pdf_size_bytes: pdf.sizeBytes,
-        usage: result.usage,
-      },
-    };
-
-    if (body.includeRaw) {
-      response.raw_text = result.raw_text;
-    }
-
-    res.json(response);
   }
 );
 

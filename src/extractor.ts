@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { config } from "./config.js";
-import type { SchemaName } from "./schemas.js";
-import { getPrompt } from "./schemas.js";
+import { config } from "./config";
+import type { SchemaName } from "./schemas";
+import { getPrompt } from "./schemas";
 
 const client = new Anthropic({ apiKey: config.ANTHROPIC_API_KEY });
 

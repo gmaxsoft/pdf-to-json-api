@@ -1,7 +1,7 @@
 import "dotenv/config";
 import express, { type Request, type Response, type NextFunction } from "express";
-import { config } from "./config.js";
-import { router } from "./router.js";
+import { config } from "./config";
+import { router } from "./router";
 
 const app = express();
 

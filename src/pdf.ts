@@ -1,4 +1,4 @@
-import { config } from "./config.js";
+import { config } from "./config";
 
 const MAX_BYTES = config.MAX_PDF_SIZE_MB * 1024 * 1024;
 

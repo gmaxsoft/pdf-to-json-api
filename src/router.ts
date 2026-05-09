@@ -1,9 +1,9 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { fetchPdfAsBase64, PdfFetchError } from "./pdf.js";
-import { extractFromPdf } from "./extractor.js";
-import type { SchemaName } from "./schemas.js";
-import { SCHEMAS } from "./schemas.js";
+import { fetchPdfAsBase64, PdfFetchError } from "./pdf";
+import { extractFromPdf } from "./extractor";
+import type { SchemaName } from "./schemas";
+import { SCHEMAS } from "./schemas";
 
 export const router = Router();
 

@@ -111,6 +111,42 @@ curl http://localhost:3000/health
 
 ---
 
+## Postman
+
+Upewnij się, że serwer działa (`npm run dev` lub `npm start`). Domyślny adres bazowy: `http://localhost:3000`.
+
+**Uwaga:** API nie udostępnia osobnego endpointu typu „pobierz PDF”. Serwer sam pobiera plik PDF z publicznego adresu URL — podajesz go w polu `url` w żądaniu **POST `/extract`**. Poniżej: jak ustawić **extract** oraz proste żądania **GET** w Postman.
+
+### POST `/extract` (ekstrakcja JSON z PDF)
+
+1. **New** → utwórz żądanie.
+2. Metoda: **POST**.
+3. Pole adresu: `http://localhost:3000/extract` (lub inny host/port, jeśli zmieniono `PORT`).
+4. Zakładka **Headers**: dodaj `Content-Type` = `application/json` (Postman często ustawi to sam po wyborze Body → raw → JSON).
+5. Zakładka **Body** → **raw** → z listy wybierz **JSON**.
+6. Wklej przykładową treść (podmień `url` na działający link do pliku PDF):
+
+```json
+{
+  "url": "https://example.com/dokument.pdf",
+  "schema": "krs"
+}
+```
+
+7. Kliknij **Send**. W odpowiedzi powinny pojawić się pola `ok`, `data` oraz `meta`.
+
+Opcjonalnie w tym samym body możesz użyć `"schema": "generic"`, `"faktura"`, `"umowa"` albo pola `"customPrompt"` zgodnie z tabelą powyżej.
+
+### GET `/health` i GET `/schemas`
+
+1. Metoda: **GET**.
+2. Adres: `http://localhost:3000/health` lub `http://localhost:3000/schemas`.
+3. Body pozostaw puste — **Send**.
+
+`GET /health` służy do sprawdzenia, czy serwer odpowiada. `GET /schemas` zwraca podgląd wbudowanych schematów (bez wysyłania PDF).
+
+---
+
 ## Wbudowane schematy
 
 | Nazwa | Opis |
